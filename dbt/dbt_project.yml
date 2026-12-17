@@ -1,0 +1,14 @@
+name: databus
+version: 1.0.0
+config-version: 2
+
+profile: databus
+
+models:
+  databus:
+    +materialized: external_dataset
+    +format: parquet
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view

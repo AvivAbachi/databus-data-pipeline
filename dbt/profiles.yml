@@ -1,0 +1,23 @@
+databus:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      extensions:
+        - httpfs
+      settings:
+        s3_region: "{{ env_var('S3_REGION', 'us-east-1') }}"
+      external_root: target
+    prod:
+      type: duckdb
+      extensions:
+        - httpfs
+      settings:
+        s3_region: "{{ env_var('S3_REGION', 'us-east-1') }}"
+        memory_limit: "4GB"
+      secrets:
+        - type: s3
+          region: "{{ env_var('S3_REGION', 'us-east-1') }}"
+          key_id: "{{ env_var('AWS_ACCESS_KEY_ID') }}"
+          secret: "{{ env_var('AWS_SECRET_ACCESS_KEY') }}"
+      external_root: "s3://{{ env_var('S3_BUCKET', 'databus-duckdb') }}"

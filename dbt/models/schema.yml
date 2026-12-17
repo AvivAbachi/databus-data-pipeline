@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: gtfs_route
+    columns:
+      - name: id
+        data_tests: [unique, not_null]
+
+  - name: gtfs_stop
+    columns:
+      - name: id
+        data_tests: [unique, not_null]
+
+  - name: gtfs_stop_mot_id
+    columns:
+      - name: id
+        data_tests: [unique, not_null]
+
+  - name: gtfs_ride
+    columns:
+      - name: id
+        data_tests: [unique, not_null]
+
+  - name: gtfs_ride_stop
+    columns:
+      - name: id
+        data_tests: [unique, not_null]
+
+  - name: siri_route
+    columns:
+      - name: id
+        data_tests: [unique, not_null]
+
+  - name: siri_stop
+    columns:
+      - name: id
+        data_tests: [unique, not_null]
+
+  - name: siri_ride_durations
+    columns:
+      - name: siri_ride_id
+        data_tests: [unique, not_null]
+
+  - name: siri_ride_gtfs_ride
+    columns:
+      - name: siri_ride_id
+        data_tests: [unique, not_null]
+
+  - name: siri_ride_stop_gtfs_stop
+    columns:
+      - name: siri_ride_stop_id
+        data_tests: [unique, not_null]
+
+  - name: siri_ride_stop
+    columns:
+      - name: id
+        data_tests: [unique, not_null]
+
+  - name: siri_ride
+    columns:
+      - name: id
+        data_tests: [unique, not_null]
