@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+*.parquet
+*.log
+.pytest_cache/
+.ruff_cache/
+dbt/target/
+dbt/.user.yml
