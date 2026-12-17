@@ -1,0 +1,44 @@
+name: Load data and build dbt models
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Archive date to load (YYYY-MM-DD, UTC)"
+        required: true
+        type: string
+      overwrite:
+        description: "Reprocess if the day already exists in S3"
+        required: false
+        default: false
+        type: boolean
+  schedule:
+    # 20:30 UTC (4 hours earlier to account for GitHub Actions cron delay).
+    - cron: "30 20 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-data-and-build-dbt-models
+  cancel-in-progress: false
+
+jobs:
+  load-siri:
+    uses: ./.github/workflows/load-siri.yml
+    with:
+      date: ${{ inputs.date || '' }}
+      overwrite: ${{ inputs.overwrite || false }}
+    secrets: inherit
+
+  load-gtfs:
+    uses: ./.github/workflows/load-gtfs.yml
+    with:
+      date: ${{ inputs.date || '' }}
+      overwrite: ${{ inputs.overwrite || false }}
+    secrets: inherit
+
+  build-dbt:
+    needs: [load-siri, load-gtfs]
+    uses: ./.github/workflows/dbt-build.yml
+    secrets: inherit
