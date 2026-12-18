@@ -25,6 +25,8 @@ S3: siri_vehicle_location/...                    S3: gtfs_*/YYYY/MM/DD.parquet
 - **GTFS (`gtfs_*/YYYY/MM/DD.parquet`):**
   - Read from Hasadna's persistent archive at `https://open-bus-stride-public.s3.eu-west-1.amazonaws.com/gtfs_archive/`.
   - Cleaned daily Parquet base tables retaining all fields needed to derive downstream GTFS entities.
+- **Derived datasets (`<derived_model>/YYYY/MM/DD.parquet`):**
+  - Each file is the complete output for one UTC archive date and is built only from that date's inputs.
 
 ## Production alignment
 
@@ -32,9 +34,19 @@ Entity names and semantics follow [`hasadna/open-bus-stride-db`](https://github.
 
 dbt owns derived entities, casts, deterministic ids, aliases, rides, stops, durations, and GTFS matches. The current SIRI payload has no `distance_from_journey_start`, so that legacy field cannot be populated. Operational metadata tables are outside the analytical model.
 
+## Daily build semantics
+
+Each UTC archive date is an independent dataset. A derived build for date `D` reads only date `D`'s base partitions, exposes only date `D` to dependent models, and writes only date `D`'s derived partitions. No build implicitly reads all stored dates. Dates can be built in any order, in parallel, or rebuilt individually, and no derived output depends on another date's inputs or outputs.
+
+Because days are independent:
+
+- Cross-day grouping is not performed. Rides or stop visits spanning UTC midnight are split at the date boundary; ride durations, first/last locations, and other aggregates are computed within the day only.
+- SIRI-to-GTFS matching uses only GTFS data from the same archive date; references requiring another date are not resolved.
+- Unique keys are scoped to a daily partition. GTFS ids include the archive date; production-shaped SIRI ids may recur across daily partitions.
+
 ## Idempotency
 
-Existing daily partitions are skipped by default. A failed run uploads nothing because each daily file is built in a temporary location before upload. dbt rebuilds derived outputs from all loaded base files, writing daily partition files keyed by the source archive date.
+Existing daily partitions are skipped by default. Overwrite/full-refresh rebuilds selected dates. A failed model publishes nothing because its daily file is built in a temporary location before promotion. A retry resumes from missing partitions.
 
 ## Non-goals
 

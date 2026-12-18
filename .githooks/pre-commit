@@ -4,4 +4,4 @@ set -euo pipefail
 uv run ruff format --check .
 uv run ruff check .
 uv run pytest
-(cd dbt && uv run dbt parse --profiles-dir .)
+(cd dbt && uv run dbt parse --profiles-dir . --vars "{build_date: '1970-01-01'}")

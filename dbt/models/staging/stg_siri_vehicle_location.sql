@@ -1,12 +1,7 @@
 {{ config(materialized='view') }}
 
 select
-    cast(
-        regexp_extract(filename, '/([0-9]{4})/([0-9]{2})/([0-9]{2})[.]parquet$', 1)
-        || '-' || regexp_extract(filename, '/([0-9]{4})/([0-9]{2})/([0-9]{2})[.]parquet$', 2)
-        || '-' || regexp_extract(filename, '/([0-9]{4})/([0-9]{2})/([0-9]{2})[.]parquet$', 3)
-        as date
-    ) as date,
+    cast('{{ build_date() }}' as date) as date,
     siri_snapshot_id,
     recorded_at_time,
     line_ref,
@@ -34,4 +29,4 @@ select
         || ';' || operator_ref
         || ';' || data_frame_ref || '-' || dated_vehicle_journey_ref
         || ';' || vehicle_ref as id
-from read_parquet('{{ base_parquet("siri_vehicle_location") }}', filename=true)
+from read_parquet('{{ base_parquet("siri_vehicle_location") }}')

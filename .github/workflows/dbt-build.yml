@@ -2,7 +2,26 @@ name: Build dbt models
 
 on:
   workflow_dispatch:
+    inputs:
+      date:
+        description: "Archive date to build (YYYY-MM-DD, UTC)"
+        required: true
+        type: string
+      overwrite:
+        description: "Rebuild partitions that already exist in S3"
+        required: false
+        default: false
+        type: boolean
   workflow_call:
+    inputs:
+      date:
+        required: false
+        default: ""
+        type: string
+      overwrite:
+        required: false
+        default: false
+        type: boolean
     secrets:
       AWS_ACCESS_KEY_ID:
         required: false
@@ -30,12 +49,31 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen
 
+      - name: Resolve build date
+        id: date
+        env:
+          BUILD_DATE: ${{ inputs.date }}
+        run: |
+          build_date="${BUILD_DATE:-$(date -u -d yesterday +%F)}"
+          echo "date=$build_date" >> "$GITHUB_OUTPUT"
+
       - name: Build models
         env:
           S3_BUCKET: ${{ vars.S3_BUCKET || 'databus-duckdb' }}
           S3_REGION: ${{ vars.S3_REGION || 'us-east-1' }}
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          BUILD_DATE: ${{ steps.date.outputs.date }}
+          OVERWRITE: ${{ inputs.overwrite || false }}
         run: |
           cd dbt
-          uv run dbt build --profiles-dir . --target prod
+          args=(
+            build
+            --profiles-dir .
+            --target prod
+            --vars "{build_date: '$BUILD_DATE'}"
+          )
+          if [[ "$OVERWRITE" == "true" ]]; then
+            args+=(--full-refresh)
+          fi
+          uv run dbt "${args[@]}"

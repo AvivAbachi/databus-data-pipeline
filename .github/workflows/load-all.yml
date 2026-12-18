@@ -41,4 +41,7 @@ jobs:
   build-dbt:
     needs: [load-siri, load-gtfs]
     uses: ./.github/workflows/dbt-build.yml
+    with:
+      date: ${{ inputs.date || '' }}
+      overwrite: ${{ inputs.overwrite || false }}
     secrets: inherit
