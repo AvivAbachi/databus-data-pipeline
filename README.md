@@ -37,7 +37,8 @@ uv run src/load_gtfs.py --from 2026-12-01 --to 2026-12-01
 Or run **Load SIRI vehicle locations**, **Load GTFS data**, or **Build dbt
 models** manually from GitHub Actions. The loaders take a UTC archive date.
 **Load data and build dbt models** loads SIRI and GTFS in parallel, then builds
-dbt for that date. It is also scheduled daily to load the previous UTC day.
+dbt for that date. It is also scheduled nightly at 03:30 Israel time (04:30
+during daylight saving) to load the previous UTC day.
 
 Configuration lives in `.env.example`; credentials are never committed. Use
 `--overwrite` to reload a day that already exists.
