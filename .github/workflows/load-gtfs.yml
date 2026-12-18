@@ -15,7 +15,8 @@ on:
   workflow_call:
     inputs:
       date:
-        required: true
+        required: false
+        default: ""
         type: string
       overwrite:
         required: false
@@ -48,21 +49,6 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen
 
-      - name: Validate date
-        env:
-          LOAD_DATE: ${{ inputs.date }}
-        run: |
-          python3 - <<'PY'
-          import os
-          import re
-          from datetime import date
-
-          value = os.environ["LOAD_DATE"]
-          if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
-              raise SystemExit(f"Invalid date (expected YYYY-MM-DD): {value!r}")
-          date.fromisoformat(value)
-          PY
-
       - name: Load day
         env:
           S3_BUCKET: ${{ vars.S3_BUCKET || 'databus-duckdb' }}
@@ -73,7 +59,10 @@ jobs:
           LOAD_DATE: ${{ inputs.date }}
           OVERWRITE: ${{ inputs.overwrite }}
         run: |
-          args=(--from "$LOAD_DATE" --to "$LOAD_DATE")
+          args=()
+          if [[ -n "$LOAD_DATE" ]]; then
+            args+=(--from "$LOAD_DATE" --to "$LOAD_DATE")
+          fi
           if [[ "$OVERWRITE" == "true" ]]; then
             args+=(--overwrite)
           fi
