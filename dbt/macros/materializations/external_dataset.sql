@@ -9,12 +9,14 @@
   {%- set partition_column = config.get('partition_date_column', '__partition_date') -%}
   {%- set location = adapter.external_root() ~ '/' ~ this.identifier -%}
   {%- set file_location = location ~ '/' ~ day_path ~ '.parquet' -%}
+  {#- A wildcard forces DuckDB to actually check S3; glob on a literal S3 path returns it unconditionally. -#}
+  {%- set exists_pattern = location ~ '/' ~ day_path ~ '[.]parquet' -%}
   {%- set overwrite = flags.FULL_REFRESH or var('overwrite', false) -%}
   {%- set destination_exists = false -%}
 
   {%- if execute -%}
     {%- set exists_sql -%}
-      select count(*) from glob('{{ adapter.escape_sql_string(file_location) }}')
+      select count(*) from glob('{{ adapter.escape_sql_string(exists_pattern) }}')
     {%- endset -%}
     {%- set exists_result = run_query(exists_sql) -%}
     {%- set destination_exists = exists_result.columns[0].values()[0] > 0 -%}
