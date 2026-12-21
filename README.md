@@ -45,14 +45,11 @@ Configuration lives in `.env.example`; credentials are never committed. Use
 
 ## Local MinIO
 
-1. Start MinIO Server
+The local MinIO bucket allows anyone who can reach the local endpoint to list
+and download objects. Uploads and deletions require credentials.
 
-   ```bash
-   docker compose up -d minio
-   ```
-
-2. Copy `.env.example` to `.env` if needed.
-3. Set the local S3 values
+1. Copy `.env.example` to `.env` if needed.
+2. Set the local S3 values
 
    ```bash
    S3_ENDPOINT=http://127.0.0.1:9000
@@ -61,9 +58,14 @@ Configuration lives in `.env.example`; credentials are never committed. Use
    AWS_SECRET_ACCESS_KEY=minioadmin
    ```
 
-4. Sign in to the [MinIO console](http://127.0.0.1:9001) with `minioadmin` as both the username and password.
-5. Create the bucket named in `S3_BUCKET` before you run a loader.
-6. After you load the inputs, build the daily analytical files on disk.
+3. Start MinIO and set up the bucket before you run a loader.
+
+   ```bash
+   docker compose up -d
+   docker compose wait minio-bucket
+   ```
+
+4. After you load the inputs, build the daily analytical files on disk.
 
    ```bash
    uv run src/build_dev_models.py --from 2026-12-15 --to 2026-12-15
