@@ -43,6 +43,27 @@ during daylight saving) to load the previous UTC day.
 Configuration lives in `.env.example`; credentials are never committed. Use
 `--overwrite` to reload a day that already exists.
 
+## Local MinIO
+
+1. Start MinIO Server
+
+   ```bash
+   docker compose up -d minio
+   ```
+
+2. Copy `.env.example` to `.env` if needed.
+3. Set the local S3 values
+
+   ```bash
+   S3_ENDPOINT=http://127.0.0.1:9000
+   S3_BUCKET=databus-duckdb
+   AWS_ACCESS_KEY_ID=minioadmin
+   AWS_SECRET_ACCESS_KEY=minioadmin
+   ```
+
+4. Sign in to the [MinIO console](http://127.0.0.1:9001) with `minioadmin` as both the username and password.
+5. Create the bucket named in `S3_BUCKET` before you run a loader.
+
 ## Data use
 
 Source data remains subject to Hasadna/MOT terms and attribution requirements.

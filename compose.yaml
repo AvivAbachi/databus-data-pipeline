@@ -1,0 +1,22 @@
+services:
+  minio-init:
+    image: &minio-image alpine/minio:RELEASE.2025-10-15T17-29-55Z
+    user: '0'
+    entrypoint: [ chown, minio, /data ]
+    volumes:
+      - minio-data:/data
+
+  minio:
+    image: *minio-image
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
+    command: [ server, /data, --console-address, ':9001' ]
+    ports:
+      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:9001:9001'
+    volumes:
+      - minio-data:/data
+
+volumes:
+  minio-data:
