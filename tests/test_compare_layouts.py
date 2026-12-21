@@ -14,7 +14,7 @@ def test_layouts(tmp_path, dataset):
         db.execute(
             """COPY (
             SELECT i AS id, i AS stop_sequence, i%2 AS gtfs_ride_id, i AS gtfs_stop_id,
-                   i%2 AS operator_ref, 'line' AS line_ref, 'day' AS data_frame_ref,
+                   'op' AS operator_ref, 'line' AS line_ref, 'day' AS data_frame_ref,
                    i%2 AS dated_vehicle_journey_ref,
                    timestamptz '2025-01-01 23:58:00+00' + i * interval 1 minute AS recorded_at_time,
                    recorded_at_time AS arrival_time
@@ -28,6 +28,9 @@ def test_layouts(tmp_path, dataset):
     layouts = json.loads((output / "report.json").read_text())["layouts"]
     for layout in layouts.values():
         assert layout["profiles"]["ride"]["output_rows"] == 6
+        if dataset == "siri":
+            assert layout["profiles"]["two_rides"]["output_rows"] == 12
+            assert layout["profiles"]["ride_window"]["output_rows"] == 5
         assert layout["profiles"]["window"]["output_rows"] == 10
     path = output / ("hour.parquet" if dataset == "siri" else "ride.parquet")
     ids = duckdb.execute("SELECT id FROM read_parquet(?)", [str(path)]).fetchall()

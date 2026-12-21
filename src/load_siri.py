@@ -31,6 +31,7 @@ from minio import Minio
 
 from config import Config
 from dates import date_range
+from parquet_layouts import SIRI_HOUR_ORDER
 from pipeline_io import make_s3, make_session, object_exists
 
 DATASET = "siri_vehicle_location"
@@ -190,6 +191,7 @@ def write_snapshot_rows(appender: duckdb.Appender, rows: list[dict[str, str | No
 
 
 def dedupe_to_parquet(connection: duckdb.DuckDBPyConnection, output_path: Path) -> int:
+    order = f"ORDER BY {SIRI_HOUR_ORDER}" if os.getenv("DATABUS_SORT_PARQUET") == "1" else ""
     group_by = ", ".join(f'"{column}"' for column in DEDUPE_COLUMNS)
     select_columns = ", ".join(
         ['min("siri_snapshot_id") AS "siri_snapshot_id"']
@@ -201,6 +203,7 @@ def dedupe_to_parquet(connection: duckdb.DuckDBPyConnection, output_path: Path) 
             SELECT {select_columns}
             FROM snapshots
             GROUP BY {group_by}
+            {order}
         )
         TO {_sql_literal(str(output_path))}
         (FORMAT PARQUET, COMPRESSION ZSTD)

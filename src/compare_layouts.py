@@ -10,6 +10,10 @@ object of case names to SQL queries with --queries to replace the probes.
 For example {"first_page": "SELECT * FROM daily ORDER BY id LIMIT 50"}.
 Queries run with local DuckDB privileges. Use deterministic pagination.
 
+Set DATABUS_SORT_PARQUET=1 on the SIRI loader or dbt build to exercise
+the hour or GTFS ride layout respectively. Use isolated destinations.
+The comparison script itself always builds all candidates locally.
+
 These are native DuckDB scan profiles in one session with potentially warm
 caches. Browser request counts, transfer sizes and endpoint parity still
 need separate DuckDB-Wasm testing before any rollout.
@@ -22,11 +26,11 @@ from time import perf_counter
 
 import duckdb
 
-RIDE = "operator_ref, line_ref, data_frame_ref, dated_vehicle_journey_ref"
-TIME = "recorded_at_time"
+from parquet_layouts import RIDE, SIRI_HOUR_ORDER, TIME
+
 ORDERS = {
     "siri": {
-        "hour": f"date_trunc('hour', {TIME}), {RIDE}, {TIME}",
+        "hour": SIRI_HOUR_ORDER,
         "timestamp": TIME,
         "ride": f"{RIDE}, {TIME}",
     },
@@ -43,6 +47,7 @@ def probes(db, dataset):
         columns = [*keys, TIME]
         cases = {
             "ride": keys,
+            "ride_window": [*keys, TIME],
             "line": keys[:2],
             "window": [TIME],
             "full_day": [],
@@ -75,6 +80,20 @@ def probes(db, dataset):
                 params.append(values[key])
         where = " WHERE " + " AND ".join(predicates) if predicates else ""
         queries[name] = ("SELECT * FROM daily" + where, params)
+    if dataset == "siri":
+        # The map pushes a list of journey IDs into the raw Parquet scan.
+        prefix = " AND ".join(f"{key} = ?" for key in keys[:-1])
+        journey = keys[-1]
+        params = queries["ride"][1]
+        other = db.execute(
+            f"SELECT {journey} FROM daily WHERE {prefix} AND {journey} <> ? LIMIT 1",
+            params,
+        ).fetchone()
+        if other:
+            queries["two_rides"] = (
+                f"SELECT * FROM daily WHERE {prefix} AND {journey} IN (?, ?)",
+                [*params, other[0]],
+            )
     return queries
 
 
