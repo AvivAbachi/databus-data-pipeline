@@ -63,6 +63,11 @@ Configuration lives in `.env.example`; credentials are never committed. Use
 
 4. Sign in to the [MinIO console](http://127.0.0.1:9001) with `minioadmin` as both the username and password.
 5. Create the bucket named in `S3_BUCKET` before you run a loader.
+6. After you load the inputs, build the daily analytical files on disk.
+
+   ```bash
+   uv run src/build_dev_models.py --from 2026-12-15 --to 2026-12-15
+   ```
 
 ## Data use
 
