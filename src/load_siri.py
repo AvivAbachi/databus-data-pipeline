@@ -31,13 +31,16 @@ from minio import Minio
 
 from config import Config
 from dates import date_range
-from parquet_layouts import SIRI_HOUR_ORDER
 from pipeline_io import make_s3, make_session, object_exists
 
 DATASET = "siri_vehicle_location"
 DEFAULT_ARCHIVE_URL = "https://open-bus-siri-requester.hasadna.org.il"
 DEFAULT_LOOKBACK_DAYS = 8
 DUCKDB_MEMORY_LIMIT = "4GB"
+SIRI_HOUR_ORDER = (
+    "date_trunc('hour', recorded_at_time AT TIME ZONE 'UTC'), "
+    "operator_ref, line_ref, data_frame_ref, dated_vehicle_journey_ref, recorded_at_time"
+)
 
 COLUMNS = [
     "siri_snapshot_id",
